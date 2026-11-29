@@ -1,6 +1,6 @@
 # Amux
 
-Plan, ship, and challenge skills for Claude Code. Each skill states a contract (what is permitted, what done means, when to stop, what must come to you) and leaves the method to the model. Whoever writes the work never judges it: an independent judge with fresh context argues against it, and Codex is that judge when installed.
+Plan, ship, and challenge skills for Claude Code. Each skill states a contract (what is permitted, what done means, when to stop, what must come to you) and leaves the method to the model. Whoever writes the work never judges it: an independent judge with fresh context argues against it, and a different model is that judge when its CLI is installed: Codex, then Antigravity.
 
 ## What's Included
 
@@ -28,15 +28,28 @@ Nothing that goes stale lands in your tree. `plan` keeps each plan inside the gi
 
 Invoking `ship` permits branching, committing, pushing the PR's branch (force-pushing it with `--force-with-lease` after a rebase), and merging once the merge gate passes: proof for every change, required checks green, the challenge agreed, review findings settled, and the branch up to date and mergeable. It never uses `--admin` or bypasses branch protection, and never touches production, data, other branches, or anything outside the repo. Your own and your project's instructions override it, so a rule that says to ask before merging still holds. Pass `no-merge` to keep the merge for yourself.
 
-## Codex
+## Codex and Antigravity
 
-Codex argues against things; it never co-authors. `challenge` runs `codex exec` through Bash in a read-only sandbox with your Codex CLI's default model, and `plan` can give it an independent spike confined to its own directory. Without Codex the judge is a fresh Claude subagent and the report says so. Unless you run in auto mode, allow `Bash(codex exec:*)` in your settings to avoid a permission prompt per call.
+Codex argues against things; it never co-authors. `challenge` runs `codex exec` through Bash in a read-only sandbox with your Codex CLI's default model, and `plan` can give it an independent spike confined to its own directory (Antigravity runs that spike when Codex is missing). Unless you run in auto mode, allow `Bash(codex exec:*)` in your settings to avoid a permission prompt per call.
+
+Antigravity is the judge when Codex is missing or fails. `challenge` runs `agy -p` headless in plan mode, sandboxed, with the model you chose with `/model` in `agy` (Gemini 4 Neon, for example). Plan mode asks the judge not to write but does not enforce it, so `challenge` requires the tree to be unchanged after each run and stops to show you anything the judge touched. Allow `Bash(agy --mode plan:*)` to avoid the prompt.
+
+A plan is judged by both in its first round when both are installed, since a wrong plan costs the most; a diff gets one judge. Without either the judge is a fresh Claude subagent and the report says so.
+
+## amux and the built-ins
+
+Claude Code ships its own `/ship`, `/steward`, `/code-review`, and plan mode. amux does not depend on them and overlaps only in part:
+
+- **Models.** No skill pins a model; each runs on your session's. The plan lives in the git directory so that a fresh session can pick it up, which makes plan-to-ship the place to change models: plan on your strongest, then start a new session on a cheaper one and run `/amux:ship {slug}`.
+- **Merging.** The built-in `/ship` never merges; `amux:ship` does, once its merge gate passes. To merge yourself and use the built-in watch, run `/amux:ship {slug} no-merge` and then type `/steward`.
+- **Review.** `/code-review` is a Claude-only review of a diff. `amux:challenge` puts a different model against the work, covers plans as well as diffs, and brings design findings to you.
 
 ## Prerequisites
 
 - **Claude Code** with plugin support
 - **GitHub CLI** (`gh`), authenticated, for `ship`
 - **Codex CLI** (optional): `npm i -g @openai/codex`
+- **Antigravity CLI** (optional): [install `agy`](https://antigravity.google/docs/install) and sign in once interactively
 
 ## Installation
 
