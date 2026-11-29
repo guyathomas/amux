@@ -2,6 +2,20 @@
 
 All notable changes to the amux plugin. Versions follow semver: breaking changes to commands, hooks, or artifact formats bump the major version.
 
+## [12.0.0] - 2026-11-29
+
+### Added
+- **Antigravity as a second judge in `challenge`.** When Codex is missing or fails and `agy` is installed, the judge is `agy -p` in plan mode with the model chosen in `agy` (Gemini 4 Neon, for example); the fresh subagent is now the last fallback. Its plan mode does not enforce read-only, so a run that changes the working tree voids the round and goes to the user.
+- **Plans get two judges.** In round one of a plan challenge, Codex and Antigravity both judge the same brief independently when both are installed; later rounds and diffs use one.
+- **Antigravity runs `plan`'s independent spike** when Codex is not installed.
+- README section on how amux relates to Claude Code's built-in `/ship`, `/steward`, `/code-review`, and plan mode, and where to change models.
+
+### Changed
+- A plan challenged while its code is already in the tree tells the judge the plan is under review; in a trial the judge otherwise spent four of five findings on the code.
+- A test that would pass without the change is a `should`, not a nit, so a round with only hollow tests no longer ends the loop early.
+- A later round's brief is the full round-one brief plus the ledger.
+- **The judge that answers round one keeps the run.** A judge that fails is not retried in that run, and a judge asked about a finding it did not raise gets the claim in full.
+
 ## [11.1.1] - 2026-11-14
 
 Fixes from the first end-to-end trial of `plan`, `challenge`, and `ship` on a real change.
