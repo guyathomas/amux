@@ -1,6 +1,6 @@
 # Amux
 
-Plan, ship, and challenge skills for Claude Code. Each skill states a contract (what is permitted, what done means, when to stop, what must come to you) and leaves the method to the model. Whoever writes the work never judges it: an independent judge with fresh context argues against it, and a different model is that judge when its CLI is installed: Codex, then Antigravity.
+Plan, ship, and challenge skills for Claude Code. Each skill states a contract (what is permitted, what done means, when to stop, what must come to you) and leaves the method to the model. Whoever writes the work never judges it: independent judges with fresh context argue against it, and every challenge asks both Codex and Antigravity, two different models, when their CLIs are installed.
 
 ## What's Included
 
@@ -8,9 +8,9 @@ Plan, ship, and challenge skills for Claude Code. Each skill states a contract (
 
 Invoke as `/amux:<name>` or let Claude pick one when the request matches.
 
-- **plan** — Researches approaches against real sources, states what would rule each one out before recommending any, runs a pre-mortem through `challenge`, spikes open feasibility questions against a pre-stated falsifier, and once you choose writes a checklist mapping every acceptance criterion and surviving risk to the proof that closes it.
-- **ship** — Takes a change from wherever it stands to a merged PR: finishes it (one checklist item at a time when there is a plan), proves it, has it challenged, files the PR, watches CI and review, and merges when the merge gate passes. `no-merge` stops when the PR is ready. It returns to `plan` when the code refutes the plan.
-- **challenge** — An independent judge argues against a diff or a plan. You get a budgeted loop of three rounds in which every finding is checked, then fixed, disputed with evidence, or declined. Design findings always come to you.
+- **plan** — Researches approaches against real sources, states what would rule each one out before recommending any, runs a pre-mortem through `challenge`, spikes open feasibility questions against a pre-stated falsifier, and once you choose writes a checklist mapping every acceptance criterion and surviving risk to the proof that closes it, with a Codex and Antigravity review gate on each item and on the whole diff.
+- **ship** — Takes a change from wherever it stands to a merged PR: finishes it (one checklist item at a time when there is a plan, each through its review gate), proves it, has it challenged, files the PR, watches CI and review, and merges when the merge gate passes. `no-merge` stops when the PR is ready. It returns to `plan` when the code refutes the plan.
+- **challenge** — Codex and Antigravity independently argue against a diff or a plan. You get a budgeted loop of three rounds in which every finding is checked, then fixed, disputed with evidence, or declined. Design findings always come to you.
 - **retro** — End-of-session retrospective: finds where the session lost time or quality and proposes exact changes to your CLAUDE.md files, project skills, or amux, each backed by a quoted moment. Nothing is applied without your approval.
 
 ### What it writes
@@ -21,7 +21,7 @@ Nothing that goes stale lands in your tree. `plan` keeps each plan inside the gi
 
 - **Proof is observed, not asserted.** A fix counts when the reproduction that failed now passes, or a test written first failed on an assertion and now passes. Mocked tests do not prove a UI works.
 - **Failure conditions come first.** Approaches carry kill criteria before one is recommended; spikes carry a falsifier before they run.
-- **The judge has fresh context.** It receives a written brief and the work, never the author's reasoning. Its findings are leads until checked, and a timeout or an exhausted budget is not approval.
+- **The judges have fresh context.** Each receives a written brief and the work, never the author's reasoning. Their findings are leads until checked, and a timeout or an exhausted budget is not approval.
 - **Design is your call.** Only implementation findings are fixed without asking.
 
 ## What ship is allowed to do
@@ -32,9 +32,9 @@ Invoking `ship` permits branching, committing, pushing the PR's branch (force-pu
 
 Codex argues against things; it never co-authors. `challenge` runs `codex exec` through Bash in a read-only sandbox with your Codex CLI's default model, and `plan` can give it an independent spike confined to its own directory (Antigravity runs that spike when Codex is missing). Unless you run in auto mode, allow `Bash(codex exec:*)` in your settings to avoid a permission prompt per call.
 
-Antigravity is the judge when Codex is missing or fails. `challenge` runs `agy -p` headless in plan mode, sandboxed, with the model you chose with `/model` in `agy` (Gemini 4 Neon, for example). Plan mode asks the judge not to write but does not enforce it, so `challenge` requires the tree to be unchanged after each run and stops to show you anything the judge touched. Allow `Bash(agy --mode plan:*)` to avoid the prompt.
+Antigravity judges alongside Codex. `challenge` runs `agy -p` headless in plan mode, sandboxed, with the model you chose with `/model` in `agy` (Gemini 4 Neon, for example). Plan mode asks the judge not to write but does not enforce it, so `challenge` requires the tree to be unchanged once both judges finish and stops to show you anything the judge touched. Allow `Bash(agy --mode plan:*)` to avoid the prompt.
 
-A plan is judged by both in its first round when both are installed, since a wrong plan costs the most; a diff gets one judge. Without either the judge is a fresh Claude subagent and the report says so.
+Every challenge asks both in its first round: plans, the gates in a plan's checklist, and any other diff. A plan has one gate per item, plus a final one on the whole diff before the PR (a single-item plan has just one), and `challenge` reports a plan that leaves a gate out. With only one available, that one judges alone and the report says which was missing and why. Without either the judge is a fresh Claude subagent and the report says so.
 
 ## amux and the built-ins
 
@@ -42,7 +42,7 @@ Claude Code ships its own `/ship`, `/steward`, `/code-review`, and plan mode. am
 
 - **Models.** No skill pins a model; each runs on your session's. The plan lives in the git directory so that a fresh session can pick it up, which makes plan-to-ship the place to change models: plan on your strongest, then start a new session on a cheaper one and run `/amux:ship {slug}`.
 - **Merging.** The built-in `/ship` never merges; `amux:ship` does, once its merge gate passes. To merge yourself and use the built-in watch, run `/amux:ship {slug} no-merge` and then type `/steward`.
-- **Review.** `/code-review` is a Claude-only review of a diff. `amux:challenge` puts a different model against the work, covers plans as well as diffs, and brings design findings to you.
+- **Review.** `/code-review` is a Claude-only review of a diff. `amux:challenge` puts different models against the work, covers plans as well as diffs, and brings design findings to you.
 
 ## Prerequisites
 
