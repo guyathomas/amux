@@ -5,6 +5,7 @@ A Claude Code plugin: four skills. There is no build step; the files are the pro
 ## Layout
 
 - `skills/<name>/SKILL.md` — one skill and its `/amux:<name>` entry point (frontmatter `name` equals the directory). Skills reference each other as `amux:<name>`.
+- `skills/challenge/run-judge.sh` — starts a judge and enforces its time limits; `scripts/test-run-judge.sh` tests it with fake CLIs, in CI too.
 - `scripts/validate.sh` — structural checks; CI runs it on every push.
 
 A skill that needs fresh context starts a subagent with an inline brief.
@@ -22,6 +23,7 @@ A skill that needs fresh context starts a subagent with an inline brief.
 
 ```
 bash scripts/validate.sh
+bash scripts/test-run-judge.sh
 ```
 
 Bump `version` in both `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, and add a `## [x.y.z]` entry to `CHANGELOG.md`. Removing or renaming a skill or artifact format is a major bump.

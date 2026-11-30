@@ -2,6 +2,16 @@
 
 All notable changes to the amux plugin. Versions follow semver: breaking changes to commands, hooks, or artifact formats bump the major version.
 
+## [12.2.0] - 2026-11-30
+
+### Added
+- **`challenge` runs its judges in the background and reports their progress** from their logs. It acts on no finding until every judge has finished or been stopped and the state comparison is done.
+- **`run-judge.sh` starts each judge and stops a stuck one**: after 10 minutes with no new log output, or 30 minutes overall. It tracks the judge's processes while it runs, including ones it has seen that later detach, and returns only once they are gone (one that detaches and loses its parent within a second can be missed); if it cannot stop one, it exits 126 and the round is void. It prints the longest gap in the log, and leaves no answer from a stopped judge. `scripts/test-run-judge.sh` tests it in CI.
+
+### Changed
+- The 9-minute Antigravity limit and the 10-minute Bash limit are replaced by the launcher's, and the brief's time budget goes from about 8 minutes to about 25. A slow judge can now take up to 30 minutes per round.
+- Permission rules for `codex exec` and `agy --mode plan` no longer cover `challenge`, which now runs the launcher script.
+
 ## [12.1.1] - 2026-11-30
 
 ### Fixed

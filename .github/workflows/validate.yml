@@ -12,3 +12,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Structural validation
         run: bash scripts/validate.sh
+      - name: Judge launcher tests
+        run: bash scripts/test-run-judge.sh
