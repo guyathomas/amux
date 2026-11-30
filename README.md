@@ -30,9 +30,11 @@ Invoking `ship` permits branching, committing, pushing the PR's branch (force-pu
 
 ## Codex and Antigravity
 
-Codex argues against things; it never co-authors. `challenge` runs `codex exec` through Bash in a read-only sandbox with your Codex CLI's default model, and `plan` can give it an independent spike confined to its own directory (Antigravity runs that spike when Codex is missing). Unless you run in auto mode, allow `Bash(codex exec:*)` in your settings to avoid a permission prompt per call.
+Codex argues against things; it never co-authors. `challenge` runs `codex exec` in a read-only sandbox with your Codex CLI's default model, and `plan` can give it an independent spike confined to its own directory (Antigravity runs that spike when Codex is missing). Unless you run in auto mode, allow `Bash(codex exec:*)` in your settings to avoid a prompt for that spike.
 
-Antigravity judges alongside Codex. `challenge` runs `agy -p` headless in plan mode, sandboxed, with the model you chose with `/model` in `agy` (Gemini 4 Neon, for example) at medium effort, streaming its events to a log so a timeout leaves evidence. Plan mode asks the judge not to write but does not enforce it, so `challenge` requires the tree, `HEAD`, refs, stashes, and any plan file to be unchanged once both judges finish and stops to show you anything the judge touched. Allow `Bash(agy --mode plan:*)` to avoid the prompt.
+Antigravity judges alongside Codex. `challenge` runs `agy -p` headless in plan mode, sandboxed, with the model you chose with `/model` in `agy` (Gemini 4 Neon, for example) at medium effort, streaming its events to a log so a timeout leaves evidence. Plan mode asks the judge not to write but does not enforce it, so `challenge` requires the tree, `HEAD`, refs, stashes, and any plan file to be unchanged once both judges finish and stops to show you anything the judge touched.
+
+`challenge` starts both through `skills/challenge/run-judge.sh`, in the background, and reports progress from their logs. The script stops a judge whose log has no new output for 10 minutes or that has run for 30, and a stopped judge is unavailable, never an approval. It also stops the judge's child processes, but can miss one that detaches and loses its parent within a second. Rules that allow `codex exec` or `agy` directly do not cover the script, so expect a prompt for each judge unless you run in auto mode. Its path includes the plugin version, so a rule for the exact path stops matching after an update.
 
 Every challenge asks both in its first round: plans, the gates in a plan's checklist, and any other diff. A plan has one gate per item, plus a final one on the whole diff before the PR (a single-item plan has just one), and `challenge` reports a plan that leaves a gate out. With only one available, that one judges alone and the report says which was missing and why. Without either the judge is a fresh Claude subagent and the report says so.
 
@@ -60,7 +62,7 @@ Claude Code ships its own `/ship`, `/steward`, `/code-review`, and plan mode. am
 
 ## Validation
 
-`bash scripts/validate.sh` checks that the manifests parse and agree on a version the CHANGELOG has, that each skill's name matches its directory, and that every `amux:<name>` reference resolves. CI runs it on every push and pull request.
+`bash scripts/test-run-judge.sh` tests the judge launcher with fake CLIs (it needs `jq` and `perl`). `bash scripts/validate.sh` checks that the manifests parse and agree on a version the CHANGELOG has, that each skill's name matches its directory, and that every `amux:<name>` reference resolves. CI runs both on every push and pull request.
 
 ## License
 

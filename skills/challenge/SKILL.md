@@ -20,28 +20,23 @@ Do not stash, discard, or include unrelated changes. State the intent and what i
 
 Every challenge, whether of a plan, a gate, or any other diff, asks both Codex and Antigravity in round one. Always fresh context. Each judge gets the brief below and nothing else: never this conversation, your reasoning, or your opinion of the work. Write the filled-in brief to a scratch file outside the repo.
 
-- **Codex**, when `command -v codex` succeeds. Through Bash with a 600000 ms timeout:
+Start each judge through the launcher, as its own Bash call with `run_in_background` and a 2100000 ms timeout (longer than the launcher's own limit, which must be the one that ends the run). Make `out` and `log` with `mktemp` first, one pair per judge:
 
-  ```
-  out=$(mktemp); log=$(mktemp)
-  codex exec --skip-git-repo-check -s read-only -C {repo_root} --json -o "$out" - < {brief_file} > "$log"
-  ```
+```
+bash "${CLAUDE_SKILL_DIR}/run-judge.sh" {codex|agy} {repo_root} {brief_file} {out} {log}
+```
 
-  The answer is the `-o` file, written only when the run finishes; `$log` is the event stream.
-- **Antigravity**, when `command -v agy` and `command -v jq` both succeed. From `{repo_root}`, with the same Bash timeout:
+The launcher holds each judge's command and flags. It stops a judge whose log has no new output for 10 minutes (exit 125) or that has run for 30 minutes (exit 124), and returns only once every judge process it saw is gone (it can miss one that detaches and loses its parent within a second). Exit 126 means some could not be stopped and may still write, so the round is void: give the user the pids it printed. Leave stopping to it: `TaskStop` may leave a judge running. The answer is in `out`, which is empty unless the judge exited 0; `log` is the event stream, written as it happens.
 
-  ```
-  out=$(mktemp); log=$(mktemp)
-  agy --mode plan --sandbox --settings '{"toolPermission":"proceed-in-sandbox","enableTerminalSandbox":true}' \
-    --effort medium --print-timeout 9m --output-format stream-json \
-    --add-dir "$(git rev-parse --path-format=absolute --git-common-dir)" -p "$(cat {brief_file})" > "$log" &&
-  jq -rs '[.[]|select(.event=="result")]|last|select(.result.status=="SUCCESS")|.result.response' "$log" > "$out"
-  ```
+While they run, watch the logs, with the Monitor tool where there is one, and tell the user what each judge is doing. A launcher's exit wakes you, and the challenge is not over until every launcher has returned. Progress is not a result: do not act on, answer, or report any finding until every judge has finished or been stopped and the state comparison below is done.
 
-  The answer is `$out`, empty unless the run finished. `--add-dir` is needed in a linked worktree (and harmless elsewhere): the git directory, which holds the objects and the plan, is outside the working directory, and without it a sandboxed `git` fails, escalates to an unsandboxed command, is denied, and the run exits 0 with no answer. In a trial it made that directory readable only. It can also start the judge's shell in that directory, where a bare `git` fails or resolves another checkout's `HEAD`, so every git command in the brief uses `git -C {repo_root}`. Keep every flag and the `&&`, which keeps a failed `agy` from exiting 0: without the sandbox settings each command the judge runs is denied and the answer is empty, and without `--mode plan` it may edit. Plan mode asks the judge not to write but does not prevent it, so the working tree must be byte-identical after the run, tracked and untracked content alike, ignored files aside. Record its state, `HEAD`, `git for-each-ref`, `git stash list`, and the plan file if there is one before either judge starts and compare once both have finished, since Codex may be reading the same tree. If any of them changed, the round is void, both answers included: stop and give the user what changed, neither keeping nor reverting it on your own authority.
+- **Codex**, when `command -v codex` succeeds, in a read-only sandbox.
+- **Antigravity**, when `command -v agy` and `command -v jq` both succeed, in plan mode and sandboxed.
+
+  `--add-dir` is needed in a linked worktree (and harmless elsewhere): the git directory, which holds the objects and the plan, is outside the working directory, and without it a sandboxed `git` fails, escalates to an unsandboxed command, is denied, and the run exits 0 with no answer. In a trial it made that directory readable only. It can also start the judge's shell in that directory, where a bare `git` fails or resolves another checkout's `HEAD`, so every git command in the brief uses `git -C {repo_root}`. Keep every flag in the launcher: without the sandbox settings each command the judge runs is denied and the answer is empty, and without `--mode plan` it may edit. Plan mode asks the judge not to write but does not prevent it, so the working tree must be byte-identical after the run, tracked and untracked content alike, ignored files aside. Record its state, `HEAD`, `git for-each-ref`, `git stash list`, and the plan file if there is one before either judge starts and compare once both launchers have returned, since Codex may be reading the same tree. If any of them changed, the round is void, both answers included: stop and give the user what changed, neither keeping nor reverting it on your own authority.
 - **A fresh subagent** only when neither is available, started with the same brief as its whole prompt. Say in the report that the judge was Claude-only and why.
 
-For Codex and Antigravity alike, an answer with no `VERDICT:` line, a non-zero exit, or a timeout means that judge is unavailable for this run. Whatever the run printed to `$log` before it stopped (for Codex the `agent_message` items, for Antigravity the `.result.response` of the last event) is evidence to show the user, never a verdict. When Antigravity answered nothing, read `.result.denied_actions` and `.result.error` in `$log` and say why: a denied permission is a setup problem the user can fix, not a timeout. The brief's time budget is shorter than the Bash timeout to give a judge the chance to answer before it is killed, but it is not enforced: on a large diff a judge can still run out of time.
+For Codex and Antigravity alike, an answer with no `VERDICT:` line, a non-zero exit, or a judge the launcher stopped means that judge is unavailable for this run; the report says which limit stopped it. Whatever the run printed to `log` before it stopped (for Codex the `agent_message` items, for Antigravity the `.result.response` of the last event) is evidence to show the user, never a verdict. When Antigravity answered nothing, read `.result.denied_actions` and `.result.error` in `log` and say why: a denied permission is a setup problem the user can fix, not a timeout. The brief's time budget is shorter than the 30-minute limit to give a judge the chance to answer before it is stopped, but it is not enforced: on a large diff a judge can still run out of time.
 
 When both are available, give both the same brief, independently and at the same time. Prefix ids with the judge (C1, A1); the same claim from both is one finding, and the verdict is CHANGES if either says so. With only one available, that one judges alone, and the report names the missing judge and why. Later rounds go to one judge that answered round one, and it keeps the run. A judge that fails is not tried again in that run; when one fails after round one, another that has not failed takes over, the fresh subagent last. Whenever a judge is asked about a finding it did not raise, the ledger states that finding's claim in full.
 
@@ -53,7 +48,7 @@ Repo: {abs path}  Base: {sha}  Intent: {intent}  Out of scope: {scope}  Checks: 
 See: {diff command, as git -C {abs path} diff ...} and git -C {abs path} status --short (read untracked files) | {plan path}
 Run every git command as git -C {abs path}; your shell may start elsewhere.
 Read the surrounding code, not node_modules or build output. Argue against this work with file:line evidence.
-Answer in your final message; do not create plan or artifact files. You have about 8 minutes:
+Answer in your final message; do not create plan or artifact files. You have about 25 minutes:
   when time is short, answer with what you have and say what you did not check.
 Diff: bugs, broken callers, mismatch with intent, tests a constant-returning stub would pass.
   Flag code the intent does not need. Skip style unless it hides a bug.
