@@ -2,6 +2,17 @@
 
 All notable changes to the amux plugin. Versions follow semver: breaking changes to commands, hooks, or artifact formats bump the major version.
 
+## [12.1.0] - 2026-11-30
+
+### Added
+- **Review gates in every plan.** `plan` ends each checklist item in a written gate (its proof, then a Codex and Antigravity challenge of that item's diff) and closes the checklist with a final gate on the whole diff. A single item's gate is also the final one.
+- **`challenge` enforces the gates.** When it reviews a plan's checklist, a missing gate or judge is a `should` that the author fixes without asking. The pre-mortem is exempt because the checklist does not exist yet.
+
+### Changed
+- **Every challenge asks both Codex and Antigravity in round one**: plans, gates, and any other diff, which used to get one judge. This adds an Antigravity run to each diff challenge when both are installed. When only one is available, it judges alone and the report names the missing one and why; the fresh subagent is used when neither is.
+- The working tree is recorded before either judge starts and compared after both finish; a change voids both answers.
+- `ship` runs each item's gate before starting the next item, commits the item once the gate passes, and records the commit, judges, and gate status in `prd.md`, so a resume never resets a gate's budget. A gate that stops without agreement goes to the user; before a PR exists, the work stays on its branch. The merge gate requires every gate in the plan to have passed. Plans without gates ship as before.
+
 ## [12.0.0] - 2026-11-29
 
 ### Added
