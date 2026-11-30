@@ -32,7 +32,7 @@ Invoking `ship` permits branching, committing, pushing the PR's branch (force-pu
 
 Codex argues against things; it never co-authors. `challenge` runs `codex exec` through Bash in a read-only sandbox with your Codex CLI's default model, and `plan` can give it an independent spike confined to its own directory (Antigravity runs that spike when Codex is missing). Unless you run in auto mode, allow `Bash(codex exec:*)` in your settings to avoid a permission prompt per call.
 
-Antigravity judges alongside Codex. `challenge` runs `agy -p` headless in plan mode, sandboxed, with the model you chose with `/model` in `agy` (Gemini 4 Neon, for example). Plan mode asks the judge not to write but does not enforce it, so `challenge` requires the tree to be unchanged once both judges finish and stops to show you anything the judge touched. Allow `Bash(agy --mode plan:*)` to avoid the prompt.
+Antigravity judges alongside Codex. `challenge` runs `agy -p` headless in plan mode, sandboxed, with the model you chose with `/model` in `agy` (Gemini 4 Neon, for example) at medium effort, streaming its events to a log so a timeout leaves evidence. Plan mode asks the judge not to write but does not enforce it, so `challenge` requires the tree, `HEAD`, refs, stashes, and any plan file to be unchanged once both judges finish and stops to show you anything the judge touched. Allow `Bash(agy --mode plan:*)` to avoid the prompt.
 
 Every challenge asks both in its first round: plans, the gates in a plan's checklist, and any other diff. A plan has one gate per item, plus a final one on the whole diff before the PR (a single-item plan has just one), and `challenge` reports a plan that leaves a gate out. With only one available, that one judges alone and the report says which was missing and why. Without either the judge is a fresh Claude subagent and the report says so.
 
@@ -49,7 +49,7 @@ Claude Code ships its own `/ship`, `/steward`, `/code-review`, and plan mode. am
 - **Claude Code** with plugin support
 - **GitHub CLI** (`gh`), authenticated, for `ship`
 - **Codex CLI** (optional): `npm i -g @openai/codex`
-- **Antigravity CLI** (optional): [install `agy`](https://antigravity.google/docs/install) and sign in once interactively
+- **Antigravity CLI** (optional): [install `agy`](https://antigravity.google/docs/install) and sign in once interactively; it also needs `jq`
 
 ## Installation
 
