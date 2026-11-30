@@ -23,21 +23,25 @@ Every challenge, whether of a plan, a gate, or any other diff, asks both Codex a
 - **Codex**, when `command -v codex` succeeds. Through Bash with a 600000 ms timeout:
 
   ```
-  out=$(mktemp)
-  codex exec --skip-git-repo-check -s read-only -C {repo_root} -o "$out" - < {brief_file}
+  out=$(mktemp); log=$(mktemp)
+  codex exec --skip-git-repo-check -s read-only -C {repo_root} --json -o "$out" - < {brief_file} > "$log"
   ```
 
-  Read the answer from the `-o` file. A non-zero exit, a timeout, or an empty answer means Codex is unavailable for this run.
-- **Antigravity**, when `command -v agy` succeeds. From `{repo_root}`, with the same Bash timeout:
+  The answer is the `-o` file, written only when the run finishes; `$log` is the event stream.
+- **Antigravity**, when `command -v agy` and `command -v jq` both succeed. From `{repo_root}`, with the same Bash timeout:
 
   ```
-  out=$(mktemp)
+  out=$(mktemp); log=$(mktemp)
   agy --mode plan --sandbox --settings '{"toolPermission":"proceed-in-sandbox","enableTerminalSandbox":true}' \
-    --print-timeout 9m -p "$(cat {brief_file})" > "$out"
+    --effort medium --print-timeout 9m --output-format stream-json \
+    --add-dir "$(git rev-parse --path-format=absolute --git-common-dir)" -p "$(cat {brief_file})" > "$log" &&
+  jq -rs '[.[]|select(.event=="result")]|last|select(.result.status=="SUCCESS")|.result.response' "$log" > "$out"
   ```
 
-  Read the answer from `$out`. Keep every flag: without the sandbox settings each command the judge runs is denied and the answer is empty, and without `--mode plan` it may edit. Plan mode asks the judge not to write but does not prevent it, so the working tree must be byte-identical after the run, tracked and untracked content alike, ignored files aside. Record its state before either judge starts and compare once both have finished, since Codex may be reading the same tree. If it changed, the round is void, both answers included: stop and give the user what changed, neither keeping nor reverting it on your own authority. A non-zero exit, a timeout, or an answer with no `VERDICT:` line means Antigravity is unavailable for this run.
+  The answer is `$out`, empty unless the run finished. `--add-dir` is needed in a linked worktree (and harmless elsewhere): the git directory, which holds the objects and the plan, is outside the working directory, and without it a sandboxed `git` fails, escalates to an unsandboxed command, is denied, and the run exits 0 with no answer. In a trial it made that directory readable only. It can also start the judge's shell in that directory, where a bare `git` fails or resolves another checkout's `HEAD`, so every git command in the brief uses `git -C {repo_root}`. Keep every flag and the `&&`, which keeps a failed `agy` from exiting 0: without the sandbox settings each command the judge runs is denied and the answer is empty, and without `--mode plan` it may edit. Plan mode asks the judge not to write but does not prevent it, so the working tree must be byte-identical after the run, tracked and untracked content alike, ignored files aside. Record its state, `HEAD`, `git for-each-ref`, `git stash list`, and the plan file if there is one before either judge starts and compare once both have finished, since Codex may be reading the same tree. If any of them changed, the round is void, both answers included: stop and give the user what changed, neither keeping nor reverting it on your own authority.
 - **A fresh subagent** only when neither is available, started with the same brief as its whole prompt. Say in the report that the judge was Claude-only and why.
+
+For Codex and Antigravity alike, an answer with no `VERDICT:` line, a non-zero exit, or a timeout means that judge is unavailable for this run. Whatever the run printed to `$log` before it stopped (for Codex the `agent_message` items, for Antigravity the `.result.response` of the last event) is evidence to show the user, never a verdict. When Antigravity answered nothing, read `.result.denied_actions` and `.result.error` in `$log` and say why: a denied permission is a setup problem the user can fix, not a timeout. The brief's time budget is shorter than the Bash timeout so that a judge normally answers before it is killed.
 
 When both are available, give both the same brief, independently and at the same time. Prefix ids with the judge (C1, A1); the same claim from both is one finding, and the verdict is CHANGES if either says so. With only one available, that one judges alone, and the report names the missing judge and why. Later rounds go to one judge that answered round one, and it keeps the run. A judge that fails is not tried again in that run; when one fails after round one, another that has not failed takes over, the fresh subagent last. Whenever a judge is asked about a finding it did not raise, the ledger states that finding's claim in full.
 
@@ -46,8 +50,11 @@ Brief:
 ```
 Review only. Do not edit, commit, push, or start other reviewers.
 Repo: {abs path}  Base: {sha}  Intent: {intent}  Out of scope: {scope}  Checks: {results; none for a plan}
-See: {diff command} and git status --short (read untracked files) | {plan path}
-Read the surrounding code. Argue against this work with file:line evidence.
+See: {diff command, as git -C {abs path} diff ...} and git -C {abs path} status --short (read untracked files) | {plan path}
+Run every git command as git -C {abs path}; your shell may start elsewhere.
+Read the surrounding code, not node_modules or build output. Argue against this work with file:line evidence.
+Answer in your final message; do not create plan or artifact files. You have about 8 minutes:
+  when time is short, answer with what you have and say what you did not check.
 Diff: bugs, broken callers, mismatch with intent, tests a constant-returning stub would pass.
   Flag code the intent does not need. Skip style unless it hides a bug.
 Plan: assume the recommended approach was built and failed. Write the likely post-mortems

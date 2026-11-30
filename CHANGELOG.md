@@ -2,6 +2,16 @@
 
 All notable changes to the amux plugin. Versions follow semver: breaking changes to commands, hooks, or artifact formats bump the major version.
 
+## [12.1.1] - 2026-11-30
+
+### Fixed
+- **The Antigravity judge timed out on a large repo and returned nothing.** Its plan mode could also end with "plan created, please approve" instead of an answer. The shared brief now tells either judge to answer in its final message, skip `node_modules` and build output, and answer within about 8 minutes; Antigravity runs at `--effort medium`.
+- **The Antigravity judge was silently unavailable in a linked git worktree.** The sandboxed shell could not reach the git directory, and the run exited 0 with no answer. The command now adds the git common directory with `--add-dir`, and the skill reports `denied_actions` as the reason when a run is denied.
+- Both judges stream events to a log. One rule covers both: no `VERDICT:` line, a non-zero exit, or a timeout means unavailable, and partial output is evidence for the user, never a verdict.
+- The brief runs git as `git -C {repo}`. In a trial, `--add-dir` started Antigravity's shell in the main repo's git directory, where a bare `git` fails or resolves the wrong `HEAD`.
+- A failed `agy` run no longer exits 0 through `jq`, which is now a listed prerequisite for the Antigravity judge.
+- `HEAD`, refs, stashes, and the plan file are recorded and compared along with the working tree.
+
 ## [12.1.0] - 2026-11-30
 
 ### Added
